@@ -73,6 +73,7 @@ flowchart TD
 | [Sample board](templates/task-board.csv) | Optional single-file task tracking; don't create a second board if you already have one |
 | [Operating rules](docs/operating-rules.md) | Task states, recovery, approvals, and verification |
 | [Security guidance](SECURITY.md) | Sharing limits and untrusted-input precautions |
+| [Job to Skill app](app/job-to-skill.html) | Single-file app: describe a job, get an editable workflow with approval gates, export it as a reusable `SKILL.md`, and run it as a logged checklist. Open the file in any browser; no install or API key |
 
 ## Does it work automatically across AI companies?
 

@@ -1,0 +1,376 @@
+<title>Job to Skill</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool
+   IDEA a work order that gets stamped into a repeatable run card
+   PICTURE the live route of stations (steps), gates in pink, checks in sky
+   COLOUR deep sea ground for the route band, white work surface, sky + signal pink
+   TYPE Hanken Grotesk 300 display + Hanken Grotesk text
+   LAYOUT title + tabs, route band full width, then the working panel; phone stacks, route scrolls sideways */
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#ffffff,#071a2e);--ink:light-dark(#0a2540,#e8f2fb);--mute:light-dark(#4a5d72,#9fb4c8);--line:light-dark(#d5dee8,#1f3a56);--panel:light-dark(#f3f7fb,#0d2338);--field:light-dark(#ffffff,#0a1d31)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{padding-block:22px 14px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-weight:300;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+nav{display:flex;flex-wrap:wrap;gap:6px}
+nav button{font:600 15px/1 inherit;font-family:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer;min-height:44px}
+nav button[aria-current=true]{background:var(--sea);color:#fff;border-color:var(--sea)}
+:root[data-theme=dark] nav button[aria-current=true]{background:var(--sky);color:var(--sea)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav button[aria-current=true]{background:var(--sky);color:var(--sea)}}
+.route{background:var(--sea);color:#fff;padding-block:20px 22px}
+.routehead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:baseline;margin-bottom:14px}
+.routehead b{font-weight:300;font-size:clamp(22px,3vw,30px);letter-spacing:-.01em}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:#cfe6f7;font-size:15px}
+.stats span b{font-size:20px;color:#fff;font-weight:600;margin-right:4px}
+.track{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.stn{flex:0 0 clamp(150px,18vw,200px);scroll-snap-align:start;position:relative;padding:34px 14px 0 0}
+.stn::before{content:"";position:absolute;top:13px;left:0;right:0;height:3px;background:#2c5378}
+.stn:first-child::before{left:12px}.stn:last-child::before{right:auto;width:12px}
+.dot{position:absolute;top:2px;left:0;width:26px;height:26px;border-radius:50%;background:var(--sea);border:3px solid var(--sky);display:grid;place-items:center;font:700 12px/1 inherit;color:#fff}
+.stn.gate .dot{border-color:var(--pink);background:var(--pink)}
+.stn.chk .dot{background:var(--sky);color:var(--sea)}
+.stn p{margin:0;font-size:15px;line-height:1.3;color:#eaf4fc}
+.stn small{display:block;margin-top:4px;font-size:13px;color:var(--sky)}
+.stn.gate small{color:#ffb3c7}
+.empty{color:#cfe6f7;padding:10px 0}
+main{padding-block:24px 56px}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid.two{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+h2{font-size:22px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
+.hint{color:var(--mute);font-size:15px;margin:0 0 14px}
+label{display:block;font-weight:600;font-size:15px;margin:14px 0 6px}
+input,textarea,select{width:100%;font:16px/1.45 inherit;font-family:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--sky);outline-offset:1px}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(14em,1fr))}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--field);color:var(--ink);cursor:pointer}
+.btn.go{background:var(--pink);border-color:var(--pink);color:#fff}
+.btn:hover{filter:brightness(.96)}.btn:disabled{opacity:.5;cursor:default}
+.step{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.step:first-child{border-top:0}
+.num{width:30px;height:30px;border-radius:50%;background:var(--sea);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;margin-top:6px}
+.step.gate .num{background:var(--pink)}
+.step .row{grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px;margin-top:8px}
+.step input{font-size:16px;padding:9px 10px}
+.flags{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:8px;font-size:15px}
+.flags label{display:flex;gap:6px;align-items:center;margin:0;font-weight:400}
+.flags input{width:auto}
+.x+.x{margin-left:0}
+.x{margin-left:auto;background:none;border:0;color:var(--mute);cursor:pointer;font:15px inherit;font-family:inherit;padding:8px}
+pre{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:14px;overflow-x:auto;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:70vh;margin:0}
+.note{font-size:14px;color:var(--mute);margin-top:10px}
+.msg{min-height:1.4em;font-size:15px;margin-top:10px;color:var(--mute)}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:14px 0;border-top:1px solid var(--line);align-items:center}
+.card:first-child{border-top:0}
+.card h3{margin:0;font-size:18px}
+.card p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.card .btns{margin:0}
+.run li{list-style:none;padding:12px 0;border-top:1px solid var(--line)}
+.run ol{padding:0;margin:0}
+.run .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin:0;font-size:16px}
+.run .chk input{width:22px;height:22px;margin-top:2px;flex:none}
+.appr{margin:8px 0 0 32px;font-size:14px;color:var(--pink);display:flex;gap:8px;align-items:center;font-weight:600}
+.appr input{width:18px;height:18px}
+.done-line{text-decoration:line-through;color:var(--mute)}
+ul.plain{margin:6px 0 0;padding-left:20px}
+</style>
+
+<div class="pad"><header class="wrap">
+  <div><h1>Job to Skill</h1>
+  <p class="sub">Describe a job you do. Get a step-by-step workflow, then a SKILL.md you can reuse every time.</p></div>
+  <nav id="tabs">
+    <button data-v="job">1 Job</button><button data-v="flow">2 Workflow</button><button data-v="skill">3 Skill</button><button data-v="lib">Library</button>
+  </nav>
+</header></div>
+
+<section class="route pad"><div class="wrap">
+  <div class="routehead"><b id="rtTitle">Workflow</b><div class="stats" id="stats"></div></div>
+  <div class="track" id="track"></div>
+</div></section>
+
+<main class="pad"><div class="wrap">
+
+<section id="v-job" class="grid two" hidden>
+  <div class="panel">
+    <h2>The job</h2>
+    <p class="hint">Write it the way you'd explain it to a new helper. One step per line works best; a paragraph is fine too.</p>
+    <label for="jTitle">Job name</label>
+    <input id="jTitle" placeholder="e.g. Weekly card listing">
+    <label for="jText">What you do, start to finish</label>
+    <textarea id="jText" rows="10"></textarea>
+    <div class="row">
+      <div><label for="jFreq">How often</label>
+        <select id="jFreq"><option>On demand</option><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Per order / per item</option></select></div>
+      <div><label for="jTools">Tools and sources</label><input id="jTools" placeholder="eBay, Google Sheets"></div>
+    </div>
+    <div class="btns">
+      <button class="btn go" id="build">Build workflow</button>
+      <button class="btn" id="ai" hidden>Build with Claude</button>
+      <button class="btn" id="clear">Clear</button>
+    </div>
+    <div class="msg" id="jobMsg"></div>
+  </div>
+  <div class="panel">
+    <h2>What the builder does</h2>
+    <ul class="plain">
+      <li>Splits your description into ordered steps (lines, "then", "next", "after that").</li>
+      <li>Flags steps that send, post, list, pay, buy or delete as <b>approval gates</b>: the skill stops and asks you first.</li>
+      <li>Pulls rules from sentences with if, only, never, always, over, under.</li>
+      <li>Adds a final check step if you didn't write one.</li>
+      <li>"Build with Claude" (when available here) writes a sharper draft from the same text. You still edit before saving.</li>
+    </ul>
+    <p class="note">The text in the form is a marked example. Replace it with your own job.</p>
+  </div>
+</section>
+
+<section id="v-flow" hidden>
+  <div class="grid two">
+    <div class="panel">
+      <h2>Steps</h2>
+      <p class="hint">Edit anything. Pink = stops for your approval. Sky = a check step.</p>
+      <div id="steps"></div>
+      <div class="btns"><button class="btn" id="addStep">Add step</button><button class="btn go" id="toSkill">Make it a skill</button></div>
+    </div>
+    <div class="panel">
+      <h2>Run settings</h2>
+      <label for="wTrigger">Use this skill when</label>
+      <input id="wTrigger">
+      <label for="wInputs">Inputs to collect first (one per line)</label>
+      <textarea id="wInputs" rows="4"></textarea>
+      <label for="wRules">Decision rules (one per line)</label>
+      <textarea id="wRules" rows="4"></textarea>
+      <label for="wOut">Final output</label>
+      <input id="wOut">
+    </div>
+  </div>
+</section>
+
+<section id="v-skill" class="grid two" hidden>
+  <div class="panel">
+    <h2>SKILL.md</h2>
+    <p class="hint" id="skillPath"></p>
+    <pre id="md"></pre>
+  </div>
+  <div class="panel">
+    <h2>Save and use it</h2>
+    <div class="btns" style="margin-top:6px">
+      <button class="btn go" id="save">Save to library</button>
+      <button class="btn" id="copy">Copy SKILL.md</button>
+      <button class="btn" id="dl">Download</button>
+    </div>
+    <div class="msg" id="skillMsg"></div>
+    <h2 style="margin-top:20px;font-size:18px">Install</h2>
+    <ul class="plain">
+      <li><b>Claude Code:</b> save as <code id="ccPath"></code> in your project (or <code>~/.claude/skills/</code> for all projects).</li>
+      <li><b>Claude app:</b> put SKILL.md in a folder named after the skill, zip the folder, then upload it under Settings → Capabilities → Skills.</li>
+      <li><b>Any other chat:</b> paste the file as the first message, then give the job inputs.</li>
+    </ul>
+    <p class="note">Repeatable here too: saved skills get a Run checklist in the Library that logs each run.</p>
+  </div>
+</section>
+
+<section id="v-lib" class="grid two" hidden>
+  <div class="panel"><h2>Saved skills</h2><p class="hint" id="libWhere"></p><div id="lib"></div></div>
+  <div class="panel run" id="runPanel"><h2>Run</h2><p class="hint">Pick a saved skill and press Run to work through it as a checklist.</p></div>
+</section>
+
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EXAMPLE={title:'Weekly card listing',freq:'Weekly',tools:'eBay, Google Sheets',text:
+`Every Sunday I pull the new cards from the inventory sheet.
+Look up the last 10 sold comps on eBay for each card.
+Price at the median sold comp, but never under $5.
+If a card has fewer than 3 sold comps, skip it and mark it HOLD.
+Write the listing title and description.
+Take front and back photos.
+List the cards on eBay.
+Update the inventory sheet with the listing link and price.`};
+const GATE=/\b(send|email|text|message|post|publish|list|pay|buy|purchase|order|refund|delete|remove|cancel|submit|ship|transfer|sign|book|charge)\b/i;
+const CHECK=/\b(check|verify|review|confirm|compare|inspect|test|proofread|audit)\b/i;
+const RULE=/\b(if|unless|only|never|always|over|under|at least|no more than|must)\b/i;
+const TOOLS=['Gmail','Outlook','Google Sheets','Excel','Notion','Airtable','Slack','eBay','Shopify','Etsy','PSA','QuickBooks','Stripe','PayPal','Canva','Google Drive','Google Calendar','Zapier','Trello','Asana','HubSpot','Salesforce','Square','CSV','Instacart','DoorDash','Uber'];
+const OUTS=[[/\b(check|review|verify|confirm|inspect|audit)/i,'Pass/fail note','Every item checked against the rules'],[/\b(draft|write|compose)/i,'Draft text','Draft ready, nothing sent'],[/\b(list|post|publish)/i,'Live link','You approved, link confirmed live'],[/\b(send|email|text|message)/i,'Sent confirmation','You approved, sent copy saved'],[/\b(pay|buy|purchase|order|charge|refund)/i,'Receipt','You approved, receipt saved'],[/\b(pull|get|find|search|collect|download|export|gather|look up)/i,'Collected data','All items gathered, source noted'],[/\b(price|calculate|compare|total|count)/i,'Numbers with method','Math shown, rule applied'],[/\b(update|log|record|enter|add)/i,'Updated record','Change saved and re-read'],[/\b(photo|picture|scan)/i,'Images','Every item has its images']];
+let S={job:{...EXAMPLE},wf:null,view:'job',lib:[],run:null};
+let store=null,dl=null,sample=null;
+
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function clean(s){s=s.trim().replace(/^[-*\u2022\d.)\s]+/,'').replace(/^(?:every|each|on)\s+(?:\w+day|day|morning|night|week|month)s?,?\s*/i,'').replace(/^(i|we|you|then|and)\s+/i,'').replace(/[.;]+$/,'').trim();return cap(s)}
+function splitSteps(t){
+  let parts=t.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(parts.length<2)parts=t.split(/(?<=[.!?;])\s+|\s*,?\s*\b(?:and then|then|after that|afterwards|next|finally)\b[,:]?\s*/i);
+  return parts.map(clean).filter(s=>s.length>2&&!/^(i'?m|i am|my job|i work|we are)\b/i.test(s));
+}
+function guessOut(step){const w=step.split(/\s+/)[0];for(const[re,o,d]of OUTS)if(re.test(w))return{out:o,check:d};for(const[re,o,d]of OUTS)if(re.test(step))return{out:o,check:d};return{out:'Completed item',check:'Result matches the step'}}
+function kebab(s){return (s||'my-job').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'my-job'}
+
+function localBuild(job){
+  const lines=splitSteps(job.text);
+  const rules=[],steps=[];
+  for(const l of lines){
+    if(/^(if|unless|only|never|always|must|no|don'?t|do not)\b/i.test(l)){rules.push(l);continue}
+    if(RULE.test(l))rules.push(l);
+    const g=guessOut(l);
+    steps.push({do:l,out:g.out,check:g.check,gate:GATE.test(l),isCheck:CHECK.test(l)});
+  }
+  if(!steps.some(s=>s.isCheck))steps.push({do:'Check every result against the rules before reporting done',out:'Pass/fail note',check:'No rule broken; anything unclear marked UNVERIFIED',gate:false,isCheck:true});
+  const trig=(job.text.match(/\b(?:when(?:ever)?|once)\b[^.,\n]{3,60}/i)||job.text.match(/\b(?:every|each)\s+(?:\w+day|day|morning|night|week|month|order|item)\b/i)||[])[0];
+  const found=new Set(job.tools.split(',').map(s=>s.trim()).filter(Boolean));
+  TOOLS.forEach(t=>{if(new RegExp('\\b'+t.replace(/ /g,'\\s+')+'\\b','i').test(job.text))found.add(t)});
+  const froms=[...job.text.matchAll(/\bfrom (?:the |my |our )?([a-z0-9 ]{3,30}?)(?=[,.;\n]| and | then |$)/gi)].map(m=>cap(m[1].trim()));
+  const inputs=[...new Set([...froms,...[...found].map(t=>'Access to '+t)])];
+  return{trigger:trig?cap(trig.trim()):(job.freq==='On demand'?'You ask to run "'+(job.title||'this job')+'"':job.freq+' run of '+(job.title||'this job')),inputs,rules,steps,output:steps.length?'Summary of each item: result, evidence, and anything held for approval':''};
+}
+
+function toMd(job,wf){
+  const name=kebab(job.title);
+  const gates=wf.steps.map((s,i)=>s.gate?i+1:0).filter(Boolean);
+  const desc=`Run the "${job.title||'job'}" workflow (${wf.steps.length} steps). Use when: ${wf.trigger}.${gates.length?' Stops for approval before step '+gates.join(', ')+'.':''}`.replace(/\s+/g,' ');
+  const L=[];
+  L.push('---',`name: ${name}`,`description: ${desc.replace(/\n/g,' ')}`,'---','',`# ${job.title||'Job'}`,'');
+  L.push('## When to use',`- ${wf.trigger}`,`- Frequency: ${job.freq}`,'');
+  L.push('## Before starting','Ask for anything missing. Do not guess values.');
+  (wf.inputs.length?wf.inputs:['The items to process']).forEach(i=>L.push(`- ${i}`));L.push('');
+  L.push('## Steps');
+  wf.steps.forEach((s,i)=>{L.push(`${i+1}. **${s.do}**${s.gate?' — APPROVAL GATE':''}`);L.push(`   - Output: ${s.out}`);L.push(`   - Done when: ${s.check}`);if(s.gate)L.push('   - STOP. Show exactly what will happen and wait for an explicit "yes" before doing it.')});
+  L.push('');
+  if(wf.rules.length){L.push('## Decision rules');wf.rules.forEach(r=>L.push(`- ${r}`));L.push('')}
+  L.push('## Never without approval','Send, post, list, publish, pay, buy, delete, or contact anyone. A draft is not permission to send.','');
+  L.push('## If something fails','- Missing input or access: stop and name the blocker.','- A tool timed out: check whether the action already happened before retrying.','- Unclear item: mark it UNVERIFIED and keep going with the rest.','');
+  L.push('## Report back',`- ${wf.output||'Result of each step'}`,'- Status per item: DONE, HELD (needs approval), SKIPPED (rule), or BLOCKED (reason)','- Say DONE only when every "Done when" check passed.');
+  return L.join('\n');
+}
+
+function readJob(){S.job={title:$('jTitle').value.trim(),text:$('jText').value,freq:$('jFreq').value,tools:$('jTools').value}}
+function fillJob(){$('jTitle').value=S.job.title;$('jText').value=S.job.text;$('jFreq').value=S.job.freq;$('jTools').value=S.job.tools}
+function readWf(){if(!S.wf)return;const w=S.wf;w.trigger=$('wTrigger').value.trim();w.inputs=$('wInputs').value.split('\n').map(s=>s.trim()).filter(Boolean);w.rules=$('wRules').value.split('\n').map(s=>s.trim()).filter(Boolean);w.output=$('wOut').value.trim()}
+function fillWf(){const w=S.wf;$('wTrigger').value=w.trigger;$('wInputs').value=w.inputs.join('\n');$('wRules').value=w.rules.join('\n');$('wOut').value=w.output;renderSteps()}
+
+function renderRoute(){
+  const w=S.wf,t=$('track');
+  $('rtTitle').textContent=S.job.title||'Workflow';
+  if(!w||!w.steps.length){t.innerHTML='<div class="empty">Describe the job and press Build workflow. The route appears here.</div>';$('stats').innerHTML='';return}
+  t.innerHTML=w.steps.map((s,i)=>`<div class="stn${s.gate?' gate':s.isCheck?' chk':''}"><div class="dot">${i+1}</div><p>${esc(s.do)}</p><small>${s.gate?'Needs your OK':esc(s.out)}</small></div>`).join('');
+  const g=w.steps.filter(s=>s.gate).length,c=w.steps.filter(s=>s.isCheck).length;
+  $('stats').innerHTML=`<span><b>${w.steps.length}</b>steps</span><span><b>${g}</b>approval gates</span><span><b>${c}</b>checks</span><span><b>${w.rules.length}</b>rules</span>`;
+}
+function renderSteps(){
+  $('steps').innerHTML=S.wf.steps.map((s,i)=>`<div class="step${s.gate?' gate':''}" data-i="${i}"><div class="num">${i+1}</div><div>
+  <input data-k="do" value="${esc(s.do)}" aria-label="Step ${i+1}">
+  <div class="row"><input data-k="out" value="${esc(s.out)}" aria-label="Output" placeholder="Output"><input data-k="check" value="${esc(s.check)}" aria-label="Done when" placeholder="Done when"></div>
+  <div class="flags"><label><input type="checkbox" data-k="gate" ${s.gate?'checked':''}>Needs approval</label><label><input type="checkbox" data-k="isCheck" ${s.isCheck?'checked':''}>Check step</label>
+  <button class="x" data-a="up" ${i?'':'disabled'}>Up</button><button class="x" data-a="del">Remove</button></div></div></div>`).join('');
+}
+$('steps').addEventListener('input',e=>{const k=e.target.dataset.k,i=+e.target.closest('.step')?.dataset.i;if(!k||isNaN(i))return;S.wf.steps[i][k]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(e.target.type==='checkbox')renderSteps();renderRoute()});
+$('steps').addEventListener('click',e=>{const a=e.target.dataset.a;if(!a)return;const i=+e.target.closest('.step').dataset.i,st=S.wf.steps;if(a==='del')st.splice(i,1);if(a==='up'&&i)[st[i-1],st[i]]=[st[i],st[i-1]];renderSteps();renderRoute()});
+$('addStep').onclick=()=>{S.wf.steps.push({do:'New step',out:'Completed item',check:'Result matches the step',gate:false,isCheck:false});renderSteps();renderRoute()};
+['wTrigger','wInputs','wRules','wOut'].forEach(id=>$(id).addEventListener('input',()=>{readWf();renderRoute()}));
+
+function show(v){
+  if(S.view==='flow')readWf();
+  if((v==='flow'||v==='skill')&&!S.wf){readJob();if(!S.job.text.trim()){$('jobMsg').textContent='Describe the job first.';v='job'}else{S.wf=localBuild(S.job);fillWf()}}
+  S.view=v;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v));
+  ['job','flow','skill','lib'].forEach(k=>$('v-'+k).hidden=k!==v);
+  if(v==='skill'){const md=toMd(S.job,S.wf);$('md').textContent=md;const n=kebab(S.job.title);$('ccPath').textContent=`.claude/skills/${n}/SKILL.md`;$('skillPath').textContent=`Skill name: ${n}`;$('skillMsg').textContent=''}
+  if(v==='lib')renderLib();
+  renderRoute();
+}
+document.getElementById('tabs').onclick=e=>{const v=e.target.dataset.v;if(v)show(v)};
+$('build').onclick=()=>{readJob();if(!S.job.text.trim()){$('jobMsg').textContent='Describe the job first.';return}S.wf=localBuild(S.job);fillWf();show('flow')};
+$('clear').onclick=()=>{S.job={title:'',text:'',freq:'On demand',tools:''};S.wf=null;fillJob();renderRoute();$('jText').focus()};
+$('jText').addEventListener('input',()=>{S.wf=null});
+$('toSkill').onclick=()=>{readWf();show('skill')};
+
+$('ai').onclick=async()=>{
+  readJob();if(!S.job.text.trim()){$('jobMsg').textContent='Describe the job first.';return}
+  const b=$('ai');b.disabled=true;$('jobMsg').textContent='Thinking…';
+  const prompt=`Turn this job into a repeatable workflow. Use only what the description says; do not invent prices, tools or facts. Mark a step gate:true if it sends, posts, lists, publishes, pays, buys, deletes or contacts anyone. Include at least one check step (isCheck:true). Keep each step under 15 words and start it with a verb.
+Return JSON only: {"trigger":string,"inputs":[string],"rules":[string],"steps":[{"do":string,"out":string,"check":string,"gate":boolean,"isCheck":boolean}],"output":string}
+
+Job name: ${S.job.title}
+Frequency: ${S.job.freq}
+Tools: ${S.job.tools}
+Description:
+${S.job.text}`;
+  try{
+    const r=await sample.json(prompt,{modelTier:'default'});
+    if(!r||!Array.isArray(r.steps)||!r.steps.length)throw{code:'bad_shape'};
+    const str=v=>typeof v==='string'?v:'';const arr=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[];
+    S.wf={trigger:str(r.trigger),inputs:arr(r.inputs),rules:arr(r.rules),output:str(r.output),steps:r.steps.map(s=>({do:str(s.do),out:str(s.out),check:str(s.check),gate:!!s.gate||GATE.test(str(s.do)),isCheck:!!s.isCheck}))};
+    $('jobMsg').textContent='';fillWf();show('flow');
+  }catch(e){
+    $('jobMsg').textContent=e&&e.code==='not_granted'?'Claude access declined. Use Build workflow instead.':e&&e.code==='rate_limited'?'Too many requests. Wait a minute or use Build workflow.':'Claude draft failed. Build workflow still works.';
+    if(e&&e.code==='not_granted')b.hidden=true;
+  }finally{b.disabled=false}
+};
+
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('md').textContent);$('skillMsg').textContent='Copied.'}catch{const r=document.createRange();r.selectNodeContents($('md'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('skillMsg').textContent='Selected. Press Ctrl+C / Cmd+C.'}};
+$('dl').onclick=async()=>{
+  const md=$('md').textContent;
+  if(dl){try{await dl.save({filename:'SKILL.md',data:md});$('skillMsg').textContent='Saved SKILL.md.'}catch(e){$('skillMsg').textContent=e&&e.code==='declined'?'Download cancelled.':'Download unavailable here. Use Copy.'}return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.download='SKILL.md';document.body.appendChild(a);a.click();a.remove();$('skillMsg').textContent='Download started. If nothing happened, use Copy.';
+};
+
+/* storage: per-person db when available, else this browser */
+const local={where:'Saved in this browser only.',async list(){try{return JSON.parse(localStorage.getItem('j2s.lib')||'[]')}catch{return S.lib}},async put(sk){const l=(await this.list()).filter(x=>x.id!==sk.id);l.unshift(sk);S.lib=l;try{localStorage.setItem('j2s.lib',JSON.stringify(l))}catch{}},async del(id){const l=(await this.list()).filter(x=>x.id!==id);S.lib=l;try{localStorage.setItem('j2s.lib',JSON.stringify(l))}catch{}}};
+store=local;
+$('save').onclick=async()=>{
+  const id=kebab(S.job.title);const prev=S.lib.find(x=>x.id===id);
+  const sk={id,job:{...S.job},wf:JSON.parse(JSON.stringify(S.wf)),md:$('md').textContent,saved:new Date().toISOString(),runs:prev?prev.runs:[]};
+  $('skillMsg').textContent='Saving…';
+  try{await store.put(sk);S.lib=await store.list();$('skillMsg').textContent=prev?'Updated in library.':'Saved to library.'}catch{$('skillMsg').textContent='Save failed. Copy the file instead.'}
+};
+const fmt=d=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+async function renderLib(){
+  $('libWhere').textContent=store.where;
+  try{S.lib=await store.list()}catch{}
+  $('lib').innerHTML=S.lib.length?S.lib.map(s=>`<div class="card"><div><h3>${esc(s.job.title||s.id)}</h3><p>${s.wf.steps.length} steps · ${s.runs.length} run${s.runs.length===1?'':'s'}${s.runs.length?' · last '+esc(fmt(s.runs[0].at)):''}</p></div><div class="btns"><button class="btn go" data-r="${esc(s.id)}">Run</button><button class="btn" data-e="${esc(s.id)}">Edit</button><button class="btn" data-d="${esc(s.id)}">Delete</button></div></div>`).join(''):'<p class="hint">Nothing saved yet. Build a workflow, then Save to library on the Skill tab.</p>';
+}
+$('lib').onclick=async e=>{
+  const t=e.target,d=t.dataset;const sk=S.lib.find(x=>x.id===(d.r||d.e||d.d));if(!sk)return;
+  if(d.e){S.job={...sk.job};S.wf=JSON.parse(JSON.stringify(sk.wf));fillJob();fillWf();show('flow')}
+  if(d.d){if(t.dataset.sure){await store.del(sk.id);if(S.run&&S.run.id===sk.id){S.run=null;$('runPanel').innerHTML='<h2>Run</h2>'}renderLib()}else{t.dataset.sure=1;t.textContent='Tap again to delete'}}
+  if(d.r)startRun(sk);
+};
+function startRun(sk){
+  S.run={id:sk.id,ticks:sk.wf.steps.map(()=>false),ok:sk.wf.steps.map(()=>false)};
+  const p=$('runPanel');
+  p.innerHTML=`<h2>${esc(sk.job.title)}</h2><p class="hint">${esc(sk.wf.trigger)}</p><ol>${sk.wf.steps.map((s,i)=>`<li><label class="chk"><input type="checkbox" data-t="${i}" ${s.gate?'disabled':''}><span><b>${i+1}. ${esc(s.do)}</b><br><small style="color:var(--mute)">Done when: ${esc(s.check)}</small></span></label>${s.gate?`<label class="appr"><input type="checkbox" data-a="${i}">I approve this action</label>`:''}</li>`).join('')}</ol><label for="runNote">Run notes</label><textarea id="runNote" rows="2" placeholder="Items processed, anything held"></textarea><div class="btns"><button class="btn go" id="finish" disabled>Log run</button></div><div class="msg" id="runMsg"></div>`;
+  p.onchange=e=>{const t=e.target;if(t.dataset.a!==undefined){const i=+t.dataset.a;S.run.ok[i]=t.checked;const box=p.querySelector(`[data-t="${i}"]`);box.disabled=!t.checked;if(!t.checked){box.checked=false;S.run.ticks[i]=false}}if(t.dataset.t!==undefined){S.run.ticks[+t.dataset.t]=t.checked;t.closest('label').querySelector('b').classList.toggle('done-line',t.checked)}const n=S.run.ticks.filter(Boolean).length;$('finish').disabled=n!==S.run.ticks.length;$('runMsg').textContent=`${n} of ${S.run.ticks.length} steps done`};
+  $('finish').onclick=async()=>{sk.runs=[{at:new Date().toISOString(),note:$('runNote').value.trim()},...sk.runs].slice(0,50);try{await store.put(sk);$('runMsg').textContent='Run logged.';$('finish').disabled=true;renderLib()}catch{$('runMsg').textContent='Could not log the run.'}};
+  p.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+fillJob();show('job');
+store.list().then(l=>{S.lib=l});
+/* light up platform features when this page runs inside Claude */
+if(window.claude&&claude.use){
+  claude.use('sample').then(s=>{if(s){sample=s;$('ai').hidden=false}});
+  claude.use('downloads').then(d=>{dl=d});
+  Promise.all([claude.use('db'),claude.use('user')]).then(async([db,user])=>{
+    if(!db||!user)return;
+    try{
+      const uid=await user.id();if(!uid)return;
+      const col=db.collection('data/users/'+uid+'/skills');
+      store={where:'Saved to your account (private to you).',async list(){const q=await col.get();return q.docs.map(x=>x.data()).filter(Boolean).sort((a,b)=>String(b.saved).localeCompare(String(a.saved)))},async put(sk){await col.doc(sk.id).set(JSON.parse(JSON.stringify(sk)))},async del(id){await col.doc(id).delete()}};
+      S.lib=await store.list();if(S.view==='lib')renderLib();
+    }catch{}
+  });
+}
+}
+</script>
